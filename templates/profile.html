@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Profile - Smart Study Planner</title>
+
+<link rel="stylesheet" href="/static/profile.css">
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- PROFILE SUMMARY -->
+    <div class="profile-card">
+
+      <div class="avatar">
+        {{ user['name'][0] }}
+      </div>
+
+      <h2>{{ user['name'] }}</h2>
+      <p>{{ user['email'] }}</p>
+
+      <div class="badge">Placement Mode</div>
+
+      <hr style="margin:20px 0; border:0; border-top:1px solid #1e293b;">
+
+      <p><strong>Age:</strong> {{ user['age'] }}</p>
+      <p><strong>Stream:</strong> {{ user['stream'] }}</p>
+
+    </div>
+
+
+    <!-- PROFILE FORM -->
+    <div class="form-card">
+
+      <h2>Update Study Profile</h2>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+
+      <form method="POST" action="/update-profile">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid">
+
+          <div class="form-group full">
+            <label>Target Role</label>
+            <select name="role">
+              {% set roles = [
+                'Backend Software Engineer',
+                'Frontend Engineer',
+                'Full Stack Engineer',
+                'Data Engineer',
+                'DevOps Engineer',
+                'AI/ML Engineer',
+                'Systems Engineer'
+              ] %}
+              {% for r in roles %}
+                <option value="{{ r }}" {% if profile and profile['role'] == r %}selected{% endif %}>{{ r }}</option>
+              {% endfor %}
+            </select>
+            <small style="color:#64748b;font-size:0.78rem;margin-top:4px;display:block">
+              Role shapes your subject pool - subjects specific to your role + universal Aptitude and Soft Skills are always added.
+            </small>
+          </div>
+
+          <div class="form-group full">
+            <label>Weak Subjects</label>
+            <input name="weak_subjects"
+                   value="{{ profile['weak_subjects'] if profile and profile['weak_subjects'] else '' }}"
+                   placeholder="DSA, DBMS">
+          </div>
+
+          <div class="form-group">
+            <label>Daily Study Hours</label>
+            <input name="study_hours"
+                   value="{{ profile['study_hours'] if profile else '' }}">
+          </div>
+
+          <div class="form-group">
+            <label>Preferred Study Time</label>
+            <select name="study_time">
+              {% for opt in ["Morning", "Evening", "Night"] %}
+                <option value="{{ opt }}" {% if profile and profile['study_time'] and profile['study_time']|capitalize == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Last Score (%)</label>
+            <input name="last_score"
+                   value="{{ profile['last_score'] if profile else '' }}">
+          </div>
+
+          <div class="form-group">
+            <label>Confidence Level</label>
+            <select name="confidence">
+              {% for lvl in ['high', 'medium', 'low'] %}
+              <option value="{{ lvl }}" {% if profile and profile['confidence'] == lvl %}selected{% endif %}>{{ lvl | capitalize }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group full">
+            <label>Placement Goal</label>
+            <input name="goal"
+                   value="{{ profile['goal'] if profile and profile['goal'] else '' }}"
+                   placeholder="Dream company / Package goal">
+          </div>
+
+        </div>
+
+        <button class="btn">Save & Recalculate Plan</button>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</body>
+</html>
+

@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+database.db
+.venv/
+venv/
+.env
+*.log
+dashboard_error.log
+.idea/
+.vscode/

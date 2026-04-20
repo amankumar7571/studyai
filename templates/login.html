@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - StudyAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+</head>
+<body>
+  <div class="auth-container">
+
+    <!-- LEFT PANEL -->
+    <div class="auth-left">
+      <span class="brand">StudyAI</span>
+      <h1>Welcome Back!</h1>
+      <p>
+        Log in to continue your AI-powered placement journey.
+        Your daily plan, streak, and progress are waiting.
+      </p>
+      <div class="auth-features">
+        <div>AI-generated daily study plans</div>
+        <div>Subject-wise progress analytics</div>
+        <div>Streak tracking and focus scoring</div>
+        <div>Placement readiness insights</div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="auth-right">
+      <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <h2>Sign in to StudyAI</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}{% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}{% endif %}
+        {% endwith %}
+
+        <div class="input-group">
+          <label>Email Address</label>
+          <input type="email" name="email" placeholder="your@email.com" required autofocus>
+        </div>
+
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="Your password" required>
+        </div>
+
+        <button type="submit" class="btn-auth">Sign In</button>
+
+        <p class="switch">
+          Don't have an account? <a href="/register">Create one free</a>
+        </p>
+      </form>
+    </div>
+
+  </div>
+</body>
+</html>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyAI - AI-Native Planner</title>
+    <link rel="stylesheet" href="/static/dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<nav>
+    <div class="brand">StudyAI</div>
+    <div style="display:flex; gap:16px; align-items:center;">
+        <a href="/usage" class="pill" style="text-decoration:none; color:inherit;">AI Usage</a>
+        <form method="POST" action="/logout">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="pill" style="cursor:pointer; background:none;">Logout</button>
+        </form>
+    </div>
+</nav>
+
+<div class="app-container">
+    <!-- Main Content -->
+    <main style="display:flex; flex-direction:column; gap:24px;">
+        
+        <!-- Header Section -->
+        <header class="glass-card animate-up" style="animation-delay: 0.1s;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                    <h1 style="font-size:32px; margin-bottom:8px;">Welcome, {{ user }}</h1>
+                    <div style="display:flex; gap:8px;">
+                        <span class="pill">{{ stats.role }}</span>
+                        <span class="pill">🔥 {{ stats.streak }} Day Streak</span>
+                    </div>
+                </div>
+                <div style="text-align:right;">
+                    <p style="font-size:12px; color:var(--text-dim);">Last login: {{ stats.last_login }}</p>
+                </div>
+            </div>
+            
+            <div style="margin-top:24px; padding:16px; background:rgba(255,255,255,0.02); border-radius:16px; border-left:4px solid var(--violet);">
+                <p style="font-style:italic; color:var(--text-dim);">"{{ stats.quote }}"</p>
+                <p style="font-size:12px; font-weight:600; margin-top:4px;">— {{ stats.quote_author }}</p>
+            </div>
+        </header>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid animate-up" style="animation-delay: 0.2s;">
+            <div class="glass-card stat-card">
+                <span class="lbl">Readiness</span>
+                <div class="val">{{ stats.readiness }}%</div>
+                <div style="height:4px; background:rgba(255,255,255,0.05); border-radius:4px; overflow:hidden;">
+                    <div style="width:{{ stats.readiness }}%; height:100%; background:var(--blue);"></div>
+                </div>
+            </div>
+            <div class="glass-card stat-card">
+                <span class="lbl">Today's Focus</span>
+                <div class="val">{{ stats.focus_pct | int }}%</div>
+                <span style="font-size:12px; color:var(--text-dim);">{{ stats.focus_done }}/{{ stats.focus_total }} tasks</span>
+            </div>
+            <div class="glass-card stat-card">
+                <span class="lbl">ETA Reached</span>
+                <div class="val">{{ stats.predicted_days }}d</div>
+                <span style="font-size:12px; color:var(--text-dim);">Course Completion</span>
+            </div>
+        </div>
+
+        <!-- Weekly Plan -->
+        <section class="glass-card animate-up" style="animation-delay: 0.3s;">
+            <h2 style="font-size:18px; margin-bottom:16px; display:flex; align-items:center; gap:8px;">
+                📅 Today's Optimized Plan <span class="pill" style="font-size:10px;">{{ stats.active_slot }} Slot</span>
+            </h2>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Topic</th>
+                            <th>Diff</th>
+                            <th>Wait</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if plans %}
+                            {% for plan in plans %}
+                            <tr>
+                                <td><strong>{{ plan['subject'] }}</strong></td>
+                                <td>{{ plan['topic'] }}</td>
+                                <td><span class="pill" style="font-size:10px;">{{ plan['difficulty'] }}</span></td>
+                                <td>{{ plan['hours'] | hours_to_duration }}</td>
+                                <td>
+                                    {% if plan['status'] == 'Pending' %}
+                                        <button class="pill" style="background:var(--blue); color:#000; border:none; cursor:pointer;" 
+                                                onclick='openLogModal({{ plan["id"] }}, {{ plan["topic"] | tojson }}, {{ plan["hours"] }})'>
+                                            Log
+                                        </button>
+                                    {% else %}
+                                        <span class="pill" style="color:var(--green);">✓ Done</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="5" style="text-align:center; padding:40px; color:var(--text-dim);">No plan generated yet.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Floating Toggle Button -->
+    <button class="chat-toggle-btn" id="chatToggle" onclick="toggleChat()">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+    </button>
+
+    <!-- Floating AI Mentor Container -->
+    <div class="mentor-floating-container glass-card" id="mentorContainer">
+        <div style="display:flex; flex-direction:column; height:100%;">
+            <div class="mentor-header">
+                <div class="mentor-status"></div>
+                <div>
+                    <h3 style="font-size:16px;">AI Mentor</h3>
+                    <p style="font-size:11px; color:var(--text-dim);">Strict / Professional</p>
+                </div>
+                <button onclick="toggleChat()" style="margin-left:auto; background:none; border:none; color:var(--text-dim); cursor:pointer;">✕</button>
+            </div>
+            
+            <div class="chat-box" id="chatBox">
+                <div class="msg msg-mentor">Welcome back. I have analyzed your progress. What is your excuse for today's tasks?</div>
+                <!-- Chat messages will be injected here -->
+            </div>
+
+            <div style="padding:16px; border-top:1px solid var(--border); background:rgba(255,255,255,0.01);">
+                <form id="mentorPlanForm" method="POST" action="/generate-plan" onsubmit="showPlanningState()">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-primary" style="width:100%; justify-content:center; gap:12px; height:48px;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                        Mentor: Plan Study Session
+                    </button>
+                </form>
+            </div>
+
+            <div class="chat-input-wrap">
+                <input type="text" id="chatInput" class="chat-input" placeholder="Type your progress..." onkeypress="handleKeyPress(event)">
+                <button class="chat-send" onclick="sendMessage()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Planning Overlay -->
+<div id="planningOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(12px); z-index:2000; flex-direction:column; align-items:center; justify-content:center; color:#fff; text-align:center;">
+    <div class="loader-ring"></div>
+    <h2 style="margin-top:24px; font-size:24px; letter-spacing:1px;">AI MENTOR IS ANALYZING</h2>
+    <p style="color:var(--text-dim); margin-top:8px; font-size:14px; max-width:300px;">Reviewing syllabus, calculating velocity, and generating your optimal study strategy...</p>
+</div>
+
+<style>
+.loader-ring {
+  width: 80px; height: 80px;
+  border: 4px solid rgba(255,255,255,0.1);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<!-- Log Completion Modal -->
+<div id="logModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(8px); z-index:1000; align-items:center; justify-content:center;">
+    <div class="glass-card" style="width:100%; max-width:400px; padding:32px;">
+        <h2 id="modalTitle" style="margin-bottom:16px;">Log Completion</h2>
+        <p id="modalSub" style="color:var(--text-dim); margin-bottom:24px;"></p>
+        <form id="logForm" method="POST" action="">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div style="margin-bottom:20px;">
+                <label style="display:block; font-size:12px; margin-bottom:8px;">Performance (1-5)</label>
+                <input type="range" name="performance_score" min="1" max="5" value="3" style="width:100%;">
+            </div>
+            <div style="margin-bottom:24px;">
+                <label style="display:block; font-size:12px; margin-bottom:8px;">Actual Hours</label>
+                <input type="number" name="hours_spent" step="0.1" class="chat-input" style="background:rgba(255,255,255,0.05); width:100%; border:1px solid var(--border);" required>
+            </div>
+            <div style="display:flex; gap:12px;">
+                <button type="button" class="pill" onclick="closeLogModal()" style="flex:1; cursor:pointer;">Cancel</button>
+                <button type="submit" class="btn-primary" style="flex:2;">Confirm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const chatBox = document.getElementById('chatBox');
+    const chatInput = document.getElementById('chatInput');
+    const mentorContainer = document.getElementById('mentorContainer');
+    const chatToggle = document.getElementById('chatToggle');
+
+    function toggleChat() {
+        mentorContainer.classList.toggle('active');
+        chatToggle.classList.toggle('active');
+    }
+
+    function showPlanningState() {
+        document.getElementById('planningOverlay').style.display = 'flex';
+    }
+
+    async function loadHistory() {
+        const res = await fetch('/api/chat-history');
+        const data = await res.json();
+        data.history.forEach(m => appendMessage(m.role, m.content));
+    }
+
+    function appendMessage(role, text) {
+        const div = document.createElement('div');
+        div.className = `msg msg-${role === 'user' ? 'user' : 'mentor'}`;
+        div.textContent = text;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMessage() {
+        const text = chatInput.value.trim();
+        if (!text) return;
+        
+        appendMessage('user', text);
+        chatInput.value = '';
+        
+        try {
+            const res = await fetch('/api/mentor', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            });
+            const data = await res.json();
+            appendMessage('mentor', data.response);
+        } catch (e) {
+            appendMessage('mentor', 'Connection lost. Study offline until link is restored.');
+        }
+    }
+
+    function handleKeyPress(e) {
+        if (e.key === 'Enter') sendMessage();
+    }
+
+    function openLogModal(id, topic, hours) {
+        const modal = document.getElementById('logModal');
+        modal.style.display = 'flex';
+        document.getElementById('modalSub').textContent = topic;
+        document.getElementById('logForm').action = '/complete-topic/' + id;
+    }
+
+    function closeLogModal() {
+        document.getElementById('logModal').style.display = 'none';
+    }
+
+    // Initialize
+    loadHistory();
+</script>
+
+</body>
+</html>

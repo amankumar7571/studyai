@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - StudyAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='register.css') }}">
+</head>
+<body>
+
+<div class="register-wrapper">
+
+  <!-- LEFT PANEL -->
+  <div class="register-left">
+    <div class="left-content">
+      <span class="logo">StudyAI</span>
+      <h1>Join StudyAI</h1>
+      <p>Create your free account and get an AI-generated placement study plan in under 2 minutes.</p>
+      <ul class="perks">
+        <li>Personalised AI study plans</li>
+        <li>Spaced repetition for weak topics</li>
+        <li>Smart slot scheduling</li>
+        <li>Daily streak and focus score</li>
+      </ul>
+      <p class="login-link">Already have an account? <a href="/login">Sign in</a></p>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="register-right">
+    <div class="form-scroll">
+      <h2>Create Account</h2>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+
+      <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-section-label">Basic Information</div>
+
+        <div class="input-group">
+          <label>Full Name</label>
+          <input type="text" name="name" placeholder="e.g. Aman Kumar" required autofocus>
+        </div>
+
+        <div class="input-group">
+          <label>Email Address</label>
+          <input type="email" name="email" placeholder="your@email.com" required>
+        </div>
+
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="Minimum 6 characters" required>
+        </div>
+
+        <div class="input-row">
+          <div class="input-group">
+            <label>Age</label>
+            <input type="number" name="age" placeholder="21" min="15" max="40" required>
+          </div>
+          <div class="input-group">
+            <label>Stream / Branch</label>
+            <input type="text" name="stream" placeholder="e.g. CSE" required>
+          </div>
+        </div>
+
+        <div class="form-section-label">Study Profile</div>
+
+        <div class="input-group">
+          <label>Weak Subjects <span class="hint">(comma separated)</span></label>
+          <input type="text" name="weak_subjects" placeholder="e.g. DSA, DBMS, OS">
+        </div>
+
+        <div class="input-row">
+          <div class="input-group">
+            <label>Daily Study Hours</label>
+            <input type="number" name="study_hours" placeholder="e.g. 4" min="1" max="16">
+          </div>
+          <div class="input-group">
+            <label>Preferred Study Time</label>
+            <select name="study_time">
+              <option value="">Select time</option>
+              <option value="Morning">Morning</option>
+              <option value="Evening">Evening</option>
+              <option value="Night">Night</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-section-label">Performance Data</div>
+
+        <div class="input-row">
+          <div class="input-group">
+            <label>Last Exam Score (%)</label>
+            <input type="number" name="last_score" placeholder="e.g. 72" min="0" max="100">
+          </div>
+          <div class="input-group">
+            <label>Confidence Level</label>
+            <select name="confidence">
+              <option value="">Pick level</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>Target Role</label>
+          <select name="role">
+            <option value="Backend Software Engineer">Backend Software Engineer</option>
+            <option value="Frontend Engineer">Frontend Engineer</option>
+            <option value="Full Stack Engineer">Full Stack Engineer</option>
+            <option value="Data Engineer">Data Engineer</option>
+            <option value="DevOps Engineer">DevOps Engineer</option>
+            <option value="AI/ML Engineer">AI/ML Engineer</option>
+            <option value="Systems Engineer">Systems Engineer</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label>Placement Goal</label>
+          <input type="text" name="goal" placeholder="e.g. Crack Google at 25+ LPA">
+        </div>
+
+        <button type="submit" class="btn-register">Create Account</button>
+
+      </form>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
