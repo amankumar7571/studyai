@@ -3,3 +3,6 @@ Werkzeug>=3.0
 pytz
 gunicorn
 pytest
+google-generativeai>=0.8.4
+groq>=0.20.0
+python-dotenv>=1.0.1
